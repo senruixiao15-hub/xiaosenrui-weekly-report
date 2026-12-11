@@ -54,11 +54,23 @@ tbody th,tbody td,.focus li{white-space:pre-line}
 textarea{font:inherit;color:inherit;background:white;border:1px solid #8ca796;border-radius:4px;padding:5px;width:100%;min-width:0;resize:vertical;display:block;line-height:1.55}
 .tag:has(textarea){width:100%;max-width:160px}
 @media print{.edit-tools{display:none}body{background:white}main{padding:0}.controls,details{display:none}tr{break-inside:avoid}}
+#new-period-panel{margin:24px 0}#new-period-form fieldset{border:1px solid var(--line);border-radius:8px;margin:18px 0;background:white;padding:16px}
+#new-period-form label{display:block;font-size:14px;color:var(--muted);margin:6px 0}
+#new-period-form input{display:block;max-width:100%;border:1px solid #8ca796;border-radius:4px;font:inherit;padding:5px}
+#new-period-form button{width:auto;font-size:14px;padding:7px 12px;min-height:34px}
+.draft-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.draft-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));align-items:start;gap:8px;border-top:1px solid var(--line);padding:9px 0}
+.draft-row button{align-self:end;justify-self:start}.draft-row input{width:100%}#new-period-error{color:#973726;margin:8px 0}
 </style></head><body><main>
 <header><div><p class="kicker">周报归档 · 共 9 期</p><h1>市场品牌周报</h1></div>
 <div class="controls"><label for="period">选择周报日期</label><div class="tools">
 <select id="period"><option value="2026-12-04">2026年12月4日</option><option value="2026-11-27">2026年11月27日（归档日）</option><option value="2026-11-13">2026年11月13日</option><option value="2026-11-06">2026年11月6日</option><option value="2026-10-16">2026年10月16日（归档日）</option><option value="2026-09-24">2026年9月24日（归档日）</option><option value="2026-09-14">2026年9月14日当周</option><option value="2026-09-04">2026年9月1日—9月4日</option><option value="2026-08-28">2026年8月28日</option></select><button id="older" title="上一期" aria-label="上一期">‹</button><button id="newer" title="下一期" aria-label="下一期">›</button></div></div></header>
-<div class="edit-tools"><button id="edit-report" class="primary">编辑本期</button><button id="save-report" class="primary" hidden>保存修改</button><button id="cancel-edit" hidden>取消</button><button id="export-board">另存看板</button><span role="status" id="edit-notice"></span></div>
+<div class="edit-tools"><button id="new-period" class="primary">＋ 新增一期</button><button id="edit-report" class="primary">编辑本期</button><button id="save-report" class="primary" hidden>保存修改</button><button id="cancel-edit" hidden>取消</button><button id="export-board">另存看板</button><span role="status" id="edit-notice"></span></div>
+<section id="new-period-panel" hidden><h2>新增一期周报</h2><form id="new-period-form">
+<label>周报日期<input id="new-period-date" type="date" required></label>
+<div id="draft-groups"></div><button type="button" id="add-project">＋ 添加项目</button>
+<p role="alert" id="new-period-error"></p><button type="submit">保存新一期</button> <button type="button" id="cancel-period">取消</button>
+</form></section>
 <article data-date="2026-12-04" ><div class="issuehead"><h2>2026年12月4日</h2><span>3 个项目模块</span></div><section><h3><b>01</b>官网</h3><table aria-label="官网项目进展"><colgroup><col style="width:17%"><col style="width:29%"><col style="width:30%"><col style="width:24%"></colgroup><thead><tr><th>事项</th><th>本周结果</th><th>当前进度</th><th>下一步</th></tr></thead><tbody><tr><th scope="row">SEO 迁移</th>
     <td data-label="本周结果">前两批旧官网迁移已完成，覆盖前期整理的官网及外包补充的网站。</td><td data-label="当前进度"><span class="tag active">新增站点待处理</span><div>本周在泰国、马来西亚发现的假官网及旧官网已梳理完毕。</div></td>
     <td data-label="下一步">下周集中处理两地新增站点。</td></tr><tr><th scope="row">官网标题及简介</th>
@@ -216,7 +228,7 @@ const reports = Array.from(document.querySelectorAll('article[data-date]'));
 const older = document.querySelector('#older');
 const newer = document.querySelector('#newer');
 function showReport() {
-  if (editing) return;
+  if (editing || !document.getElementById('new-period-panel').hidden) return;
   const date = location.hash.slice(1) || document.documentElement.dataset.startDate;
   const selected = reports.find(report => report.dataset.date === date) || reports[0];
   for (const report of reports) report.hidden = report !== selected;
@@ -255,6 +267,110 @@ function applyValue(field, value) {
     field.className = 'tag ' + (Object.hasOwn(tones, value) ? tones[value] : 'active');
   }
 }
+const newPanel = byId('new-period-panel');
+const newForm = byId('new-period-form');
+const newDate = byId('new-period-date');
+const draftGroups = byId('draft-groups');
+const newTrigger = byId('new-period');
+const newStore = 'market-weekly:periods-v1:' + (document.documentElement.dataset.edition || 'archive');
+const colLabels = ['事项','本周结果','状态标签','当前进度','下一步'];
+function el(tag, value, cls) {
+  const n = document.createElement(tag);
+  if (value != null) n.textContent = value;
+  if (cls) n.className = cls;
+  return n;
+}
+function addControl(parent, label, value='', multi=false, required=false) {
+  const wrap=el('label',label), input=el(multi?'textarea':'input');
+  input.value=value; input.required=required;
+  if(multi) input.rows=2;
+  wrap.append(input); parent.append(wrap); return input;
+}
+function smallButton(parent,text,fn){
+  const b=el('button',text); b.type='button'; b.onclick=fn; parent.append(b); return b;
+}
+function draftRow(rows) {
+  const row=el('div',null,'draft-row');
+  colLabels.forEach((s,i)=>addControl(row,s,i===2?'进行中':'',[1,3,4].includes(i),i===0||i===1));
+  smallButton(row,'移除此事项',()=>row.remove()); rows.append(row);
+}
+function draftGroup(name='') {
+  const g=el('fieldset'), head=el('div',null,'draft-head');
+  addControl(head,'项目名称',name,false,true);
+  smallButton(head,'移除此项目',()=>g.remove());
+  const rows=el('div',null,'draft-rows');
+  g.append(head,rows); draftRow(rows);
+  smallButton(g,'＋ 添加事项',()=>draftRow(rows));
+  addControl(g,'下周重点（每行一条，可留空）','',true);
+  draftGroups.append(g);
+}
+function collectDraft(){
+  const groups=Array.from(draftGroups.children,g=>({
+    name:g.querySelector('.draft-head input').value.trim(),
+    rows:Array.from(g.querySelector('.draft-rows').children,row=>Array.from(row.querySelectorAll('input,textarea'),f=>f.value.trim())),
+    focus:g.lastElementChild.querySelector('textarea').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+  }));
+  if(!groups.length || groups.some(g=>!g.name||!g.rows.length||g.rows.some(row=>!row[0]||!row[1]))) throw Error('每个项目至少填写一项事项和本周结果；不用的项目可移除。');
+  return {date:newDate.value,groups};
+}
+function insertPeriod(data) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||reports.some(r=>r.dataset.date===data.date))return;
+  const a=el('article'); a.dataset.date=data.date; a.hidden=true;
+  const [y,m,d]=data.date.split('-'); const dateTitle=y+'年'+Number(m)+'月'+Number(d)+'日';
+  const head=el('div',null,'issuehead'); head.append(el('h2',dateTitle),el('span',data.groups.length+' 个项目模块')); a.append(head);
+  const aside=el('aside'),focus=el('div',null,'focus'); aside.append(el('h3','下周工作重点'),focus);
+  data.groups.forEach((g,i)=>{
+    const sec=el('section'), h=el('h3');h.append(el('b',String(i+1).padStart(2,'0')),document.createTextNode(g.name));
+    const table=el('table');table.setAttribute('aria-label',g.name+'项目进展');
+    const cols=reports[0].querySelector('colgroup').cloneNode(true);
+    const thead=reports[0].querySelector('thead').cloneNode(true);const body=el('tbody');
+    table.append(cols,thead,body);sec.append(h,table);a.append(sec);
+    g.rows.forEach(([name,result,state,progress,next])=>{
+      const tr=el('tr'), th=el('th',name);th.scope='row';tr.append(th);
+      const cell=(label,value)=>{const td=el('td',value);td.dataset.label=label;tr.append(td);return td};
+      cell('本周结果',result); const td=cell('当前进度'); const tag=el('span',null,'tag'); applyValue(tag,state||'待确认');td.append(tag,el('div',progress||'—'));cell('下一步',next||'—');body.append(tr);
+    });
+    if(g.focus.length){const col=el('div'),ul=el('ul');g.focus.forEach(s=>ul.append(el('li',s)));col.append(el('h4',g.name),ul);focus.append(col)}
+  });
+  if(focus.children.length)a.append(aside);
+  document.querySelector('main').append(a);
+  reports.push(a); reports.sort((x,y)=>y.dataset.date.localeCompare(x.dataset.date));
+  period.add(new Option(dateTitle,data.date),reports.indexOf(a));
+  document.querySelector('.kicker').textContent='周报归档 · 共 '+reports.length+' 期';
+  return a;
+}
+function closeNew() {
+  newForm.reset(); draftGroups.replaceChildren(); newPanel.hidden=true;
+  period.disabled=false; editButton.hidden=false; exportButton.hidden=false; newTrigger.hidden=false; showReport();
+}
+newTrigger.onclick=()=>{
+  const names=Array.from(reports[period.selectedIndex].querySelectorAll('section h3'),h=>h.textContent.replace(/^\d+\s*/,''));
+  draftGroups.replaceChildren();names.forEach(n=>draftGroup(n));
+  const now=new Date(); newDate.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  reports.forEach(a=>a.hidden=true); newPanel.hidden=false; newTrigger.hidden=editButton.hidden=exportButton.hidden=true;
+  period.disabled=older.disabled=newer.disabled=true;
+  byId('new-period-error').textContent=''; message.textContent='';newDate.focus();
+};
+byId('add-project').onclick=()=>draftGroup();
+byId('cancel-period').onclick=closeNew;
+newForm.onsubmit=event=>{
+  event.preventDefault();const err=byId('new-period-error');
+  try {
+    const data=collectDraft(); if(reports.some(r=>r.dataset.date===data.date))throw Error('这个日期已有周报。请更换日期，或取消后编辑已有周报。');
+    insertPeriod(data);
+    try {
+      const existing=JSON.parse(localStorage.getItem(newStore)||'[]');
+      localStorage.setItem(newStore,JSON.stringify([...existing,data]));
+      message.textContent='新一期已保存在当前浏览器。可另存看板备份或分享。';
+    } catch {message.textContent='新一期已加入页面；浏览器无法保存，请点击「另存看板」备份。'}
+    closeNew();location.hash=data.date;showReport();
+  } catch(error){err.textContent=error.message}
+};
+try {
+  const savedPeriods=JSON.parse(localStorage.getItem(newStore)||'[]');
+  if(Array.isArray(savedPeriods))savedPeriods.forEach(r=>{try{insertPeriod(r)}catch{}});
+} catch{}
+
 for (const report of reports) {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(report)));
@@ -265,7 +381,7 @@ for (const report of reports) {
   } catch { /* Reading and editing also work without local storage. */ }
 }
 function setMode(on) {
-  editButton.hidden = exportButton.hidden = on;
+  newTrigger.hidden = editButton.hidden = exportButton.hidden = on;
   saveButton.hidden = cancelButton.hidden = !on;
   period.disabled = on;
   if (on) older.disabled = newer.disabled = true;
