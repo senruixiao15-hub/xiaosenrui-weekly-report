@@ -1,0 +1,34 @@
+name: 钉钉周报摘要
+on:
+  push:
+    branches: [main]
+    paths: [weekly-report.html]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 预览最新一期（手动运行不发群）
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 notify_weekly.py >> "$GITHUB_STEP_SUMMARY"
+      - name: 读取发布前的看板
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: git show "$BEFORE:weekly-report.html" > "$RUNNER_TEMP/prior-report.html"
+      - name: 仅新一期向钉钉发送摘要和链接
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          PRIOR_REPORT: ${{ runner.temp }}/prior-report.html
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+        run: python3 notify_weekly.py --send
