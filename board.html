@@ -111,6 +111,10 @@ dialog input[type=color]{height:40px;padding:3px}dialog .bar label{flex:1}
 #v2 .filters label{min-width:42%}#v2 .filters .search{min-width:100%}
 }
 @media print{.no-print,nav,dialog,#toast{display:none!important}.panel{break-inside:avoid}body{background:white}}
+#v2 .comparison th:nth-child(2){background:#f5f0fb;color:#745f95}
+#v2 .comparison th:nth-child(3){background:#ebf5f6;color:#367782}
+#v2 .comparison .panel{margin:0;border:0;border-radius:0}
+@media(max-width:850px){#v2 .comparison .grid tbody td{grid-template-columns:100px 1fr}}
 </style>
 <div id="v2"></div>
 <script>
@@ -146,7 +150,7 @@ function business(s){
  return s
 }
 function tone(name){
- const base=val(palette,name,palette['其他专项工作']),pair=val(db.colors,name,base);
+ const base=val(palette,name,/^UN /.test(name)?palette['UN 及全球品牌项目']:/^西语订阅制/.test(name)?palette['51Talk LATAM']:palette['其他专项工作']),pair=val(db.colors,name,base);
  return '--c:'+(/^#[a-f0-9]{6}$/i.test(pair[0])?pair[0]:base[0])+';--t:'+(/^#[a-f0-9]{6}$/i.test(pair[1])?pair[1]:base[1])
 }
 const dot=n=>'<i class="dot" style="'+tone(n)+'"></i>';
@@ -201,12 +205,15 @@ function extract(section,id){
    const [n,a,b,c]=tr.cells;
    let r={id:id+':'+j,name:txt(n),result:txt(a),state:txt(one(b,'.tag')),progress:clean(txt(one(b,'div'))),next:clean(txt(c)),
    links:all(tr,'a[href]').map(link=>({url:link.getAttribute('href'),name:txt(link)}))};
-   r.project=projectName(name,r.name);
-   r.date=deadline(r);
+   r.project=tr.dataset.project||projectName(name,r.name);
+   r.date=tr.dataset.due||deadline(r);
    r.follow=!complete(r.state)&&r.state!=='当期数据'&&!!r.next&&!!(r.date||/待|暂缓|顺延|延期|测试中|部分|预算超支|等待|未完成|仍在|制作中|迁移中|准备中|确认中|成本上升|进入整体复盘|方向已明确/.test(r.state+r.progress));
+   if(tr.dataset.task){
+    r.follow=true;r.task=tr.dataset.task;r.action=tr.dataset.action;r.priority=Number(tr.dataset.priority)
+   }
    return r
  });
- return {id,name,rawName,rows}
+ return {id,name,rawName,rows,compare:section.dataset.compare?.split('|')}
 }
 function brief(rows){
  return rows.filter(r=>r.result).slice(0,2).map(r=>r.name+'：'+r.result.split(/(?<=。)/)[0].replace(/。$/,'')).join('；')+'。'
@@ -222,6 +229,7 @@ function readReports(){
    const overrides=db.changes[id]||{};
    base.rows=base.rows.map(r=>{
     const edited={...r,...overrides.rows?.[r.id]};
+    if(overrides.rows?.[r.id]?.next)edited.action=edited.next;
     const urls=[...edited.result.matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi)];
     if(urls.length){
      edited.links=edited.links.concat(urls.map(m=>({name:m[1],url:m[2]})));
@@ -234,7 +242,7 @@ function readReports(){
    const steps=base.rows.map(r=>r.next).filter(s=>s&&!/^暂无|^Google 及 AI 搜索引擎将/.test(s));
    base.plan=overrides.plan??unique(focusItems.length?focusItems:steps);
    if(!overrides.plan&&base.plan.length===1&&base.rows.length>1&&base.plan[0].includes('，跟进'))base.plan=base.plan[0].split(/，(?=跟进)/).map(x=>x.replace(/。?$/,'。'));
-   base.summary=overrides.summary??(db.seed[id]?.source===source&&!overrides.rows?db.seed[id].summary:brief(base.rows));
+   base.summary=overrides.summary??section.dataset.summary??(db.seed[id]?.source===source&&!overrides.rows?db.seed[id].summary:brief(base.rows));
    return base
   });
   return {day,label,...dates(day,label),groups,a,raw:db.raw[day]||'',visible:txt(a)}
@@ -260,6 +268,11 @@ function table(headers,widths,rows){
 }
 function visit(d){day=d;page=0;detail='';render(true)}
 function readCard(g){
+ if(g.compare){
+  const [west,north,range]=g.compare;
+  const rows=g.rows.map((r,i)=>[esc(r.name),esc(r.result.replace(west+'：','')),esc(r.progress.replace(north+'：','')),esc(g.plan[i]??r.next)]);
+  return '<div class="panel comparison" style="'+tone(g.name)+'"><div class="band">'+esc(g.name)+'</div>'+table(['工作模块',esc(west),esc(north),'下周计划（'+esc(range)+'）'],[14,23,25,38],rows)+'</div>'
+ }
  return '<div class="panel" style="'+tone(g.name)+'"><div class="band">'+esc(g.name)+'</div><div class="split"><div><h4>本周工作进展</h4>'+
  g.rows.map(r=>'<div class="entry"><b>'+esc(r.name)+'</b> '+pill(r.state)+'<p>'+esc(unique([r.result,r.progress]).join(' '))+' '+linkList(r.links)+'</p></div>').join('')+
  '</div><div><h4>下周工作计划</h4>'+list(g.plan)+'</div></div></div>'
@@ -268,11 +281,12 @@ function sums(groups){
  return '<div class="panel sums">'+groups.map(g=>'<div class="sum" style="'+tone(g.name)+'"><strong>'+esc(g.name)+'</strong><p>'+esc(g.summary)+'</p></div>').join('')+'</div>'
 }
 function original(r){
- const copy=r.a.cloneNode(true);copy.hidden=false;
- return '<details class="panel"><summary>展开查看 · '+esc(r.label)+'</summary><div class="original">'+(r.raw?'<div style="white-space:pre-wrap">'+esc(r.raw)+'</div><p>'+linkList(r.groups.flatMap(g=>g.rows.flatMap(t=>t.links)))+'</p>':copy.innerHTML)+'</div></details>'
+ const copy=r.a.cloneNode(true);copy.hidden=false;const note=one(copy,'.source-note');
+ return '<details class="panel"><summary>展开查看 · '+esc(r.label)+'</summary><div class="original">'+(r.raw?'<div style="white-space:pre-wrap">'+esc(r.raw)+'</div><p>'+linkList(r.groups.flatMap(g=>g.rows.flatMap(t=>t.links)))+'</p>':(note||copy).innerHTML)+'</div></details>'
 }
 function weekly(r){
- const idx=data.indexOf(r),follow=r.groups.flatMap(g=>g.rows.filter(t=>t.follow&&!complete(t.state)&&t.next).map(t=>[dot(g.name)+esc(t.name),esc(t.next.split('。')[0]+'。'),esc(t.date||'待确认')]));
+ const idx=data.indexOf(r),follow=r.groups.flatMap(g=>g.rows.filter(t=>t.follow&&!complete(t.state)&&t.next).map(t=>({t,g})))
+ .sort((a,b)=>(a.t.priority??99)-(b.t.priority??99)).map(({t,g})=>[dot(g.name)+esc(t.task||t.name),esc(t.action||t.next.split('。')[0]+'。'),esc(t.date||'待确认')]);
  return '<div class="bar between toolrow"><div class="bar">'+dateUI(r)+'<div class="step no-print">'+btn('‹',()=>visit(data[idx+1].day),'','title="上一期" aria-label="上一期" '+(idx===data.length-1?'disabled':''))+choose('',data.map(x=>[x.day,x.label]),r.day,visit).replace('aria-label=""','aria-label="选择周报日期"')+btn('›',()=>visit(data[idx-1].day),'','title="下一期" aria-label="下一期" '+(!idx?'disabled':''))+'</div></div>'+
  '<div class="bar no-print">'+btn('编辑本期',()=>editIssue(r))+btn('另存看板',()=>exportAll(r.day))+btn('＋ 新增一期',newIssue,'primary')+'</div></div>'+
  '<div class="bar between">'+title('01','本周工作总结')+'<div class="no-print" style="margin-top:15px">'+btn('修订摘要与进展',()=>editDerived(r),'plain')+'</div></div>'+sums(r.groups)+

@@ -21,6 +21,7 @@ class Reports(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.items = {}
+        self.delivery = {}
         self.groups = self.row = self.capture = None
         self.feed(html)
         self.close()
@@ -30,6 +31,7 @@ class Reports(HTMLParser):
             key = date.fromisoformat(dict(attrs)['data-date'])
             if key in self.items:
                 raise ValueError('报告日期重复')
+            self.delivery[key] = dict(attrs).get('data-notify', 'auto')
             self.groups = self.items[key] = []
         elif self.groups is not None:
             if tag == 'section':
@@ -74,12 +76,28 @@ def excerpt(value, limit):
 
 
 def summary(current, previous=None):
-    periods = Reports(current).items
+    report = Reports(current)
+    periods = report.items
     latest = max(periods)
     if previous is not None:
-        earlier = Reports(previous).items
-        if not earlier or latest <= max(earlier):
+        before = Reports(previous)
+        mode = report.delivery[latest]
+        if not before.items or latest < max(before.items) or mode not in ('auto', 'approved'):
             return None
+        if latest == max(before.items):
+            if mode != 'approved' or before.delivery.get(latest) != 'hold':
+                return None
+    # A reviewed edition can supply its own exact copy, including for manual previews.
+    if report.delivery[latest] in ('hold', 'approved'):
+        path = REPORT.with_name(f'notice-{latest}.md')
+        if not path.is_file():
+            if previous is not None:
+                raise ValueError('尚无已核对的消息文案')
+        else:
+            copy = path.read_text(encoding='utf-8').strip()
+            title = copy.splitlines()[0].lstrip('# ').strip()
+            text = copy + f'\n\n[查看完整周报看板]({BOARD}?date={latest})'
+            return {'msgtype':'markdown', 'markdown':{'title':title, 'text':text}, 'at':{'isAtAll':False}}
     title = f'市场品牌周报｜{latest:%Y.%m.%d}'
     blocks = ['### ' + title]
     for group in periods[latest]:
@@ -140,7 +158,7 @@ if __name__ == '__main__':
         if payload:
             send(payload)
         else:
-            print('未新增最新一期，跳过发送。')
+            print('本期等待确认或无新增周报，未发送。')
     elif not sys.argv[1:]:
         print(summary(REPORT.read_text(encoding='utf-8'))['markdown']['text'])
     else:
