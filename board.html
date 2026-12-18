@@ -229,6 +229,7 @@ function readReports(){
    const overrides=db.changes[id]||{};
    base.rows=base.rows.map(r=>{
     const edited={...r,...overrides.rows?.[r.id]};
+    if(base.compare&&!r.task&&overrides.rows?.[r.id]?.follow===undefined)edited.follow=false;
     if(overrides.rows?.[r.id]?.next)edited.action=edited.next;
     const urls=[...edited.result.matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi)];
     if(urls.length){
