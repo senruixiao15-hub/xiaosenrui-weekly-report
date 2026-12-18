@@ -1,0 +1,661 @@
+<style>
+:root{--navy:#273C50;--ink:#334155;--muted:#64748B;--line:#E5E7EB;--paper:#F6F5F1;--green:#365e77;color-scheme:light}
+body{background:var(--paper);color:var(--ink);font:15px/1.72 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+body.ready>main,body.manage #v2,[hidden]{display:none!important}
+body.manage>main{display:block!important}body.manage main header{display:none}
+body.manage main{padding-top:80px}
+body.manage .edit-tools{position:fixed;left:0;right:0;top:0;z-index:10;padding:12px 4vw;background:white}
+body.manage textarea{width:100%;min-height:48px}
+body.manage .edit-tools .primary{background:var(--navy)}
+body.manage .edit-tools:has(#new-period[hidden]):has(#save-report[hidden]){display:none}
+body.manage:has(#new-period-panel:not([hidden])) main{padding-top:8px}
+#v2{--pad:clamp(18px,4.8vw,84px)}
+.wrap{max-width:1440px;padding-inline:var(--pad);margin:auto}
+.hero{background:var(--navy);color:white}
+.hero>.wrap{padding-block:27px 25px;position:relative}
+.eyebrow{font:600 11px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.19em;color:#c7d4df}
+.hero h1{font-size:31px;letter-spacing:.035em;margin:8px 0 6px}
+.hero p{font-size:14px;color:#e2e9ef;letter-spacing:.04em}
+.stripe{display:flex;height:3px}.stripe i{flex:1}
+#v2 nav{background:white;border-bottom:1px solid var(--line)}
+#v2 nav .wrap{display:flex;gap:clamp(22px,4vw,64px)}
+#v2 button,dialog button,#v2 select,dialog select,input,textarea{width:auto;max-width:100%;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:white;border:1px solid #d6dce1;border-radius:7px;min-height:36px;padding:6px 13px;line-height:1.5}
+#v2 button,dialog button{cursor:pointer;font-weight:500}
+#v2 button:hover:not(:disabled),dialog button:hover{background:#edf2f6}
+#v2 button.primary,dialog button.primary{background:var(--navy);border-color:var(--navy);color:white}
+#v2 button.primary:hover,dialog button.primary:hover{background:#3a566d}
+#v2 nav button{padding:15px 1px 13px;font-size:15px;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted)}
+#v2 nav button[aria-current=true]{border-color:var(--navy);color:var(--navy);font-weight:650}
+#v2 .plain{background:none;border-color:transparent;color:#446782;padding:4px 6px}
+#v2 .bar,.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+#v2 .toolrow{margin-top:26px;gap:14px}
+#v2 .date{font-size:19px;font-weight:650;letter-spacing:.015em;color:var(--navy)}
+#v2 .time{font-size:15px;font-weight:500;margin-left:9px;color:var(--muted)}
+#v2 .step{display:inline-flex;align-items:center;border:1px solid #d7dde1;border-radius:8px;background:white;max-width:100%;padding:0 3px}
+#v2 .step button,#v2 .step select{border:0;background:transparent;min-height:36px;padding:4px 9px}
+#v2 .step button{font-size:21px;color:var(--navy)}
+#v2 .step select{font-size:14px;border-radius:0;font-weight:550;max-width:calc(100% - 70px)}
+#v2 .title{display:flex;align-items:center;gap:11px;color:var(--navy);font-size:20px;line-height:1.5;font-weight:650;letter-spacing:.01em;margin:30px 0 14px}
+.num{font:600 14px/1.4 ui-monospace,monospace;letter-spacing:.035em;color:#71869a}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:17px}
+.sums{padding:4px 25px}.sum{display:grid;grid-template-columns:minmax(135px,17%) 1fr;gap:20px;align-items:baseline;padding:17px 0}
+.sum+.sum{border-top:1px solid #edf0f2}
+.sum strong{font-size:16px;color:var(--navy);line-height:1.5;border-left:4px solid var(--c);padding-left:13px}
+.band{padding:12px 24px;font-size:17px;font-weight:650;background:var(--t);color:color-mix(in srgb,var(--c) 75%,#182939);display:flex;align-items:center;gap:10px}
+.dot{border-radius:50%;display:inline-block;width:8px;height:8px;background:var(--c);flex:none;margin-right:9px}
+.split{display:grid;grid-template-columns:55% 45%;padding:21px 0 23px}
+.split>div{padding-inline:25px;min-width:0}.split>div+div{border-left:1px solid var(--line)}
+#v2 .split h4{font-size:14px;color:var(--muted);margin-bottom:11px;font-weight:550}
+.entry+.entry{margin-top:16px}
+.entry b{font-weight:650;color:var(--navy)}
+.entry p{margin:3px 0 0;white-space:pre-line}
+#v2 ol{margin:0;padding-left:1.45em}#v2 ol li{margin:0 0 10px;padding-left:.35em}#v2 ol li::marker{color:var(--muted);font-weight:550}
+.pill{display:inline-block;font-size:12px;line-height:1.65;padding:1px 8px;border-radius:5px;background:#eff2f5;color:#586b80;vertical-align:1px;margin:0 4px}
+.pill.done{color:#38634e;background:#e6f1eb}.pill.warn{background:#fbf1dd;color:#87632c}.pill.risk{background:#faeae7;color:#9a4234}
+#v2 .fine,.fine{font-size:13px;color:var(--muted);font-weight:400}
+#v2 .grid{border:0;border-radius:0;font-size:14px}
+#v2 .grid thead th{background:#f8f9fa;padding:11px 18px;color:#637286}
+#v2 .grid tbody td{padding:14px 18px;vertical-align:middle;white-space:pre-line}
+#v2 .grid tr.expand td{padding:0}
+#v2 .grid tr.expand>td>div{background:#f9fafb;padding:18px 24px}
+#v2 .grid td:first-child{color:var(--navy);font-weight:550}
+#v2 .grid button{font-size:14px;text-align:left}
+#v2 details{margin:0;color:inherit;font-size:inherit}
+#v2 details>summary{padding:16px 20px;color:var(--navy);font-weight:600}
+#v2 .original{padding:0 22px 20px}#v2 .original img{max-width:100%;height:auto}
+#v2 .box{padding:20px 24px}
+#v2 h3{display:block;font-size:17px;color:var(--navy)}
+#v2 .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:20px 0}
+.filters label,dialog label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.filters label{flex:1;min-width:105px}.filters label.search{flex:2;min-width:170px}
+#v2 .filters :is(select,input),dialog input,dialog textarea,dialog select{width:100%;font-weight:400}
+#v2 .chip{border-radius:5px;font-size:12px;color:#384a5c;background:var(--t);padding:3px 9px;display:inline-block}
+#v2 .record p{margin:10px 0 12px}
+#v2 .record .date{font-size:17px}
+#v2 .stats{display:flex;gap:clamp(20px,5vw,90px);flex-wrap:wrap;padding:18px 24px;margin-top:20px}
+.stats b{font-size:24px;color:var(--navy);margin-left:12px}
+.timeline{margin:12px 0 12px 5px;padding-left:20px;border-left:2px solid var(--c)}
+.timeline p{margin:0 0 12px;position:relative}.timeline p:before{content:'';position:absolute;background:var(--c);width:9px;height:9px;border-radius:50%;left:-25.5px;top:12px}
+#v2 .bottom{padding-bottom:70px}
+dialog{width:min(720px,94vw);max-height:89dvh;border:1px solid var(--line);border-radius:14px;padding:0;color:var(--ink)}
+dialog::backdrop{background:#172d4266}
+dialog form{padding:23px}dialog h2{font-size:20px;margin-bottom:12px}
+dialog label{margin:12px 0}dialog textarea{resize:vertical}
+dialog fieldset{margin:15px 0;min-width:0;border:1px solid var(--line);border-radius:7px}
+dialog .actions{position:sticky;bottom:-1px;background:white;padding:14px 0 2px;justify-content:flex-end;border-top:1px solid var(--line)}
+dialog input[type=color]{height:40px;padding:3px}dialog .bar label{flex:1}
+#toast{position:fixed;z-index:6;bottom:24px;left:50%;transform:translateX(-50%);background:#273C50;color:white;padding:9px 18px;border-radius:8px;max-width:90vw;font-size:14px}
+@media(max-width:850px){
+#v2 .split{grid-template-columns:1fr;gap:18px}.split>div+div{border-left:none;border-top:1px solid var(--line);padding-top:16px}
+#v2 .sum{grid-template-columns:1fr;gap:6px}#v2 .sum strong{padding-left:9px}
+#v2 .grid,#v2 .grid tbody,#v2 .grid tr{display:block}
+#v2 .grid thead,#v2 .grid colgroup{display:none}
+#v2 .grid tbody tr{margin:0;border:0;border-radius:0;padding:11px 16px}
+#v2 .grid tbody tr+tr{border-top:1px solid var(--line)}
+#v2 .grid tbody td{border:none;display:grid;grid-template-columns:72px minmax(0,1fr);margin:0;padding:5px 0}
+#v2 .grid tbody td:before{content:attr(data-label);font-size:12px;color:var(--muted)}
+#v2 .grid tbody td>div{grid-column:2}
+#v2 .grid tbody .expand td{display:block}#v2 .grid tbody .expand td:before{display:none}
+#v2 .grid tbody td a{overflow-wrap:anywhere}
+}
+@media(max-width:600px){
+#v2{--pad:15px}#v2 nav .wrap{justify-content:space-between;gap:3px}#v2 nav button{font-size:14px}
+.hero>.wrap{padding-block:21px}.hero h1{font-size:26px}
+#v2 .toolrow{margin-top:18px;gap:9px}
+#v2 .date{font-size:16px}#v2 .time{font-size:13px;margin-left:4px}
+#v2 .title{font-size:18px;margin-top:24px}#v2 .sums{padding:0 16px}
+#v2 .band,#v2 .split>div,#v2 .box{padding-inline:16px}
+#v2 .bar{gap:6px}#v2 button{font-size:13px;padding:5px 9px}
+#v2 .stats{display:grid;grid-template-columns:1fr 1fr;padding:12px 15px;gap:6px}.stats b{font-size:20px}
+#v2 .filters label{min-width:42%}#v2 .filters .search{min-width:100%}
+}
+@media print{.no-print,nav,dialog,#toast{display:none!important}.panel{break-inside:avoid}body{background:white}}
+</style>
+<div id="v2"></div>
+<script>
+(() => {
+'use strict';
+const root=byId('v2'), fileData=byId('editorial');
+const prefix='market-weekly:v2:'+(document.documentElement.dataset.edition||'archive');
+const one=(n,q)=>n.querySelector(q), all=(n,q)=>[...n.querySelectorAll(q)];
+const txt=n=>n?.textContent.trim()||'', clean=v=>String(v||'').trim().replace(/^—$/,'');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const unique=xs=>[...new Set(xs.filter(Boolean))];
+const lines=s=>unique(String(s||'').split(/\r?\n/).map(clean));
+const squash=s=>s.replace(/\s+/g,'');
+const val=(x,key,def)=>Object.hasOwn(x,key)?x[key]:def;
+const clone=x=>JSON.parse(JSON.stringify(x));
+let db=JSON.parse(fileData.textContent),storageOK=true;
+try{const local=localStorage.getItem(prefix);if(local)Object.assign(db,JSON.parse(local))}catch{storageOK=false}
+function persist(){
+  fileData.textContent=JSON.stringify(db).replace(/</g,'\\u003c');
+  try{const {seed,...local}=db;localStorage.setItem(prefix,JSON.stringify(local));storageOK=true}catch{storageOK=false}
+}
+let toastTimer;
+function notice(s){
+  let n=byId('toast');if(!n){n=el('div');n.id='toast';n.role='status';root.append(n)}
+  n.textContent=storageOK?s:'浏览器未能保存，请另存看板备份。';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.remove(),4200)
+}
+const palette={
+ '全球官网':['#6285B5','#E5EDF7'],'印尼市场':['#C28B50','#F7ECD9'],'UN 及全球品牌项目':['#639681','#E4F0E9'],
+ '51Talk LATAM':['#9380B5','#EEE8F5'],'TomoRise 北美多学科':['#579EA8','#E3F0F2'],'其他专项工作':['#BE8790','#F5E7EA']
+};
+function business(s){
+ for(const [re,k] of [[/^(全球)?官网(项目)?$/,'全球官网'],[/^印尼(市场)?$/,'印尼市场'],[/^UN(?:\s*(?:\/\s*)?(?:COP31|Campaign|活动|及全球品牌|项目))?(?:\s*项目)?$/i,'UN 及全球品牌项目'],[/^(51Talk\s*)?LATAM$/i,'51Talk LATAM'],[/^TomoRise(\s*北美多学科)?$/i,'TomoRise 北美多学科']])if(re.test(s))return k;
+ return s
+}
+function tone(name){
+ const base=val(palette,name,palette['其他专项工作']),pair=val(db.colors,name,base);
+ return '--c:'+(/^#[a-f0-9]{6}$/i.test(pair[0])?pair[0]:base[0])+';--t:'+(/^#[a-f0-9]{6}$/i.test(pair[1])?pair[1]:base[1])
+}
+const dot=n=>'<i class="dot" style="'+tone(n)+'"></i>';
+const chip=n=>'<span class="chip" style="'+tone(n)+'">'+esc(n)+'</span>';
+const complete=s=>/^(已完成|已上线|已发布|完成|Completed)$/i.test(s);
+const risk=s=>/超支|上升|延期|异常|有误/.test(s);
+const pill=s=>s&&s!=='当期数据'?'<span class="pill '+(complete(s)?'done':risk(s)?'risk':/待|暂缓|顺延|等待/.test(s)?'warn':'')+'">'+esc(s)+'</span>':'';
+const safeLink=s=>/^https?:\/\//i.test(s||'');
+const anchor=(url,label)=>safeLink(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'';
+const linkList=links=>links.map(l=>anchor(l.url,l.name)).join('　');
+const empty=s=>'<div class="panel box fine">'+esc(s)+'</div>';
+const title=(n,s)=>'<h2 class="title"><span class="num">'+n+'</span>'+s+'</h2>';
+const list=xs=>xs.length?'<ol>'+xs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'<p class="fine">本期未列出后续计划。</p>';
+
+
+const stamp=d=>d.toISOString().slice(0,10);
+const shift=(d,n)=>new Date(+d+n*86400000);
+function dates(day,label){
+ const d=new Date(day+'T00:00:00Z'),mon=shift(d,-((d.getUTCDay()+6)%7)),thu=shift(mon,3),year=thu.getUTCFullYear(),
+ week=Math.ceil(((thu-Date.UTC(year,0,1))/86400000+1)/7);
+ const range=label.match(/(\d+)月(\d+)日[—至–-](\d+)月(\d+)日/);
+ const span=range?range[1]+'/'+range[2]+'–'+range[3]+'/'+range[4]:[mon,shift(mon,6)].map(x=>stamp(x).slice(5).replace('-','/')).join('–');
+ return {year:day.slice(0,4),month:day.slice(5,7),week:String(week),caption:year+'年 · 第 '+week+' 周',span}
+}
+const dateUI=r=>'<span class="date">'+r.caption+' <span class="time">｜ '+r.span+'</span></span>';
+const dMatch=/下周[一二三四五六日天]?前?|本周[一二三四五六日天]|周[一二三四五六日天]起?|(?:\d{4}\s*年\s*)?\d{1,2}\s*月\s*(?:\d{1,2}\s*日|上旬|中旬|下旬|初|底|末)前?|国庆前|节后|年底|明天|月底|\d{1,2}\/\d{1,2}(?!\d)/;
+function deadline(r){
+ if(complete(r.state))return '';
+ const timing=(r.progress+' '+r.next).replace(/周[一二三四五六日天](?:、周[一二三四五六日天])*(?=.{0,4}表现|、周末)/g,'');
+ const hit=timing.match(dMatch);if(hit)return hit[0];
+ if(/^\d{1,2}\s*月(?:提前|开始|实施|推进|上线)/.test(r.next))return r.next.match(/^\d{1,2}\s*月/)[0];
+ return r.result.match(/(?:预计|计划|定于|将于|目标于)(.{1,16})/)?.[1].match(dMatch)?.[0]||''
+}
+const aliases=[
+ [/^全球官网$/,[
+ [/旧官网|SEO\s*(301\s*重定向)?迁移/i,'SEO 迁移'],[/Google.*信息|官网标题及简介|搜索信息优化/i,'Google 搜索信息优化'],[/牛津/,'牛津课程页优化']]],
+ [/^印尼市场$/,[
+ [/^Q([1-4])\s*KOL(?:\s*合作)?$/i,s=>s.slice(0,2).toUpperCase()+' KOL 合作'],
+ [/^握手投放[｜·\s]*(11 月复盘|投放表现|日常优化)?$|^KOL 握手$|^握手投放表现$/,'握手投放'],
+ [/^握手投放.*素材|^握手素材$|^素材及广告设置$|^渠道与素材$/,'握手投放素材'],
+ [/^本地团队/,'本地团队能力建设']]],
+ [/^UN 及全球品牌项目$/,[[/^线上物料/,'线上物料'],[/^内部宣传/,'内部宣传']]]
+];
+function projectName(line,n){
+ for(const [scope,items] of aliases)if(scope.test(line))for(const [re,label] of items)if(re.test(n))return typeof label==='function'?label(n):label;
+ return n
+}
+function extract(section,id){
+ const rawName=txt(one(section,'h3')).replace(/^\d{2}\s*/,'');
+ const name=business(rawName);
+ const rows=all(section,'tbody tr').map((tr,j)=>{
+   const [n,a,b,c]=tr.cells;
+   let r={id:id+':'+j,name:txt(n),result:txt(a),state:txt(one(b,'.tag')),progress:clean(txt(one(b,'div'))),next:clean(txt(c)),
+   links:all(tr,'a[href]').map(link=>({url:link.getAttribute('href'),name:txt(link)}))};
+   r.project=projectName(name,r.name);
+   r.date=deadline(r);
+   r.follow=!complete(r.state)&&r.state!=='当期数据'&&!!r.next&&!!(r.date||/待|暂缓|顺延|延期|测试中|部分|预算超支|等待|未完成|仍在|制作中|迁移中|准备中|确认中|成本上升|进入整体复盘|方向已明确/.test(r.state+r.progress));
+   return r
+ });
+ return {id,name,rawName,rows}
+}
+function brief(rows){
+ return rows.filter(r=>r.result).slice(0,2).map(r=>r.name+'：'+r.result.split(/(?<=。)/)[0].replace(/。$/,'')).join('；')+'。'
+}
+function readReports(){
+ return reports.map(a=>{
+  const day=a.dataset.date,label=txt(one(a,'h2')),focus=all(a,'.focus>div');
+  const groups=all(a,'section').map((section,i)=>{
+   const id=day+':'+i,source=squash(txt(section));
+   const cache=db.cache[id]?.version===3?db.cache[id]:null;
+   const base=cache?.source===source?clone(cache.data):extract(section,id);
+   if(cache?.source!==source)db.cache[id]={source,version:3,data:clone(base)};
+   const overrides=db.changes[id]||{};
+   base.rows=base.rows.map(r=>{
+    const edited={...r,...overrides.rows?.[r.id]};
+    const urls=[...edited.result.matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi)];
+    if(urls.length){
+     edited.links=edited.links.concat(urls.map(m=>({name:m[1],url:m[2]})));
+     for(const m of urls)edited.result=edited.result.replace(m[0],'')
+    }
+    return edited
+   });
+   const f=focus.find(v=>txt(one(v,'h4'))===base.rawName);
+   const focusItems=f?all(f,'li').map(txt):[];
+   const steps=base.rows.map(r=>r.next).filter(s=>s&&!/^暂无|^Google 及 AI 搜索引擎将/.test(s));
+   base.plan=overrides.plan??unique(focusItems.length?focusItems:steps);
+   if(!overrides.plan&&base.plan.length===1&&base.rows.length>1&&base.plan[0].includes('，跟进'))base.plan=base.plan[0].split(/，(?=跟进)/).map(x=>x.replace(/。?$/,'。'));
+   base.summary=overrides.summary??(db.seed[id]?.source===source&&!overrides.rows?db.seed[id].summary:brief(base.rows));
+   return base
+  });
+  return {day,label,...dates(day,label),groups,a,raw:db.raw[day]||'',visible:txt(a)}
+ }).sort((a,b)=>b.day.localeCompare(a.day))
+}
+let data=readReports(), day=[/*start*/'',location.hash.slice(1)].find(x=>data.some(r=>r.day===x))||data[0].day;
+let page=0,detail='',opened='',hist={y:'',m:'',w:'',line:'',q:'',sort:'desc'},projectFilter={line:'',state:'',q:''},month=data[0].day.slice(0,7);
+let actions=[];
+function bind(fn){actions.push(fn);return actions.length-1}
+function btn(s,fn,cls='',attrs=''){return '<button type="button" class="'+cls+'" data-fn="'+bind(fn)+'" '+attrs+'>'+esc(s)+'</button>'}
+function choose(label,options,selected,fn,lead=''){
+ const choices=options.map(x=>typeof x==='string'?[x,x]:x);
+ return '<label>'+esc(label)+'<select aria-label="'+esc(label)+'" data-change="'+bind(fn)+'">'+(lead?'<option value="">'+esc(lead)+'</option>':'')+choices.map(([v,s])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label>'
+}
+function search(q,fn){return '<label class="search">关键词<input id="searchBox" type="search" placeholder="搜索工作内容或项目" value="'+esc(q)+'" data-search="'+bind(fn)+'"></label>'}
+root.addEventListener('click',e=>{const b=e.target.closest('[data-fn]');if(b)actions[+b.dataset.fn]()});
+root.addEventListener('change',e=>{if(e.target.hasAttribute('data-change'))actions[+e.target.dataset.change](e.target.value)});
+root.addEventListener('input',e=>{if(!e.isComposing&&e.target.id==='searchBox')updateSearch(e.target)});
+root.addEventListener('compositionend',e=>{if(e.target.id==='searchBox')updateSearch(e.target)});
+function updateSearch(n){const p=n.selectionStart;actions[+n.dataset.search](n.value);byId('searchBox')?.focus();byId('searchBox')?.setSelectionRange(p,p)}
+function table(headers,widths,rows){
+ return '<div class="panel"><table class="grid"><colgroup>'+widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>typeof row==='string'?row:'<tr>'+row.map((cell,i)=>'<td data-label="'+headers[i]+'"><div>'+cell+'</div></td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
+function visit(d){day=d;page=0;detail='';render(true)}
+function readCard(g){
+ return '<div class="panel" style="'+tone(g.name)+'"><div class="band">'+esc(g.name)+'</div><div class="split"><div><h4>本周工作进展</h4>'+
+ g.rows.map(r=>'<div class="entry"><b>'+esc(r.name)+'</b> '+pill(r.state)+'<p>'+esc(unique([r.result,r.progress]).join(' '))+' '+linkList(r.links)+'</p></div>').join('')+
+ '</div><div><h4>下周工作计划</h4>'+list(g.plan)+'</div></div></div>'
+}
+function sums(groups){
+ return '<div class="panel sums">'+groups.map(g=>'<div class="sum" style="'+tone(g.name)+'"><strong>'+esc(g.name)+'</strong><p>'+esc(g.summary)+'</p></div>').join('')+'</div>'
+}
+function original(r){
+ const copy=r.a.cloneNode(true);copy.hidden=false;
+ return '<details class="panel"><summary>展开查看 · '+esc(r.label)+'</summary><div class="original">'+(r.raw?'<div style="white-space:pre-wrap">'+esc(r.raw)+'</div><p>'+linkList(r.groups.flatMap(g=>g.rows.flatMap(t=>t.links)))+'</p>':copy.innerHTML)+'</div></details>'
+}
+function weekly(r){
+ const idx=data.indexOf(r),follow=r.groups.flatMap(g=>g.rows.filter(t=>t.follow&&!complete(t.state)&&t.next).map(t=>[dot(g.name)+esc(t.name),esc(t.next.split('。')[0]+'。'),esc(t.date||'待确认')]));
+ return '<div class="bar between toolrow"><div class="bar">'+dateUI(r)+'<div class="step no-print">'+btn('‹',()=>visit(data[idx+1].day),'','title="上一期" aria-label="上一期" '+(idx===data.length-1?'disabled':''))+choose('',data.map(x=>[x.day,x.label]),r.day,visit).replace('aria-label=""','aria-label="选择周报日期"')+btn('›',()=>visit(data[idx-1].day),'','title="下一期" aria-label="下一期" '+(!idx?'disabled':''))+'</div></div>'+
+ '<div class="bar no-print">'+btn('编辑本期',()=>editIssue(r))+btn('另存看板',()=>exportAll(r.day))+btn('＋ 新增一期',newIssue,'primary')+'</div></div>'+
+ '<div class="bar between">'+title('01','本周工作总结')+'<div class="no-print" style="margin-top:15px">'+btn('修订摘要与进展',()=>editDerived(r),'plain')+'</div></div>'+sums(r.groups)+
+ title('02','各业务线工作进展')+r.groups.map(readCard).join('')+title('03','重点跟进事项')+
+ (follow.length?table(['事项','下一步','时间'],[25,58,17],follow):empty('本期未记录需单独跟进的事项。'))+
+ title('04','完整周报原文')+original(r)+'<div class="bar between fine no-print">共 '+data.length+' 期 · 修改保存在当前浏览器，另存后可备份或发布。'+btn('业务线配色',colorsDialog,'plain')+'</div>'
+}
+
+
+function archive(){
+ if(detail)return '<div style="margin-top:20px">'+btn('‹ 返回历史列表',()=>{detail='';render(true)},'plain')+'</div>'+weekly(data.find(x=>x.day===detail));
+ const f=hist;let subset=data;
+ function filt(k,label,prop,opts,match){
+  if(!opts.includes(f[k]))f[k]='';
+  if(f[k])subset=subset.filter(match||((r)=>r[prop]===f[k]));
+  return choose(label,opts,f[k],v=>{f[k]=v;render()},'全部')
+ }
+ const filters=filt('y','年份','year',unique(data.map(x=>x.year)))+filt('m','月份','month',unique(subset.map(x=>x.month)))+filt('w','周次','week',unique(subset.map(x=>x.week)))+
+ filt('line','业务线','',unique(subset.flatMap(r=>r.groups.map(g=>g.name))),r=>r.groups.some(g=>g.name===f.line))+
+ search(f.q,v=>{f.q=v;render()})+choose('排序',[['desc','最新在前'],['asc','最早在前']],f.sort,v=>{f.sort=v;render()});
+ const match=s=>squash(s).toLowerCase().includes(squash(f.q).toLowerCase());
+ const selected=subset.map(r=>{
+  const groups=r.groups.filter(g=>(!f.line||f.line===g.name)&&(match([g.name,g.summary,...g.plan,...g.rows.flatMap(t=>[t.name,t.result,t.progress,t.next,t.state,t.project])].join(' '))||match(txt(all(r.a,'section')[+g.id.split(':')[1]]))));
+  return {r,groups}
+ }).filter(({r,groups})=>groups.length||(!f.line&&match(r.raw+r.visible)));
+ if(f.sort==='asc')selected.reverse();
+ return '<div class="filters">'+filters+'</div><div class="bar between fine">共 '+selected.length+' 期'+btn('清除筛选',()=>{hist={q:'',sort:'desc'};render()},'plain')+'</div>'+
+ selected.map(({r,groups})=>'<div class="panel box record"><div class="bar between">'+dateUI(r)+'<div class="bar fine">'+esc(r.label)+btn('查看完整周报 ›',()=>{detail=r.day;day=r.day;render(true)},'plain')+'</div></div>'+
+ (f.line?groups.map(readCard).join(''):'<p class="bar">'+r.groups.map(g=>chip(g.name)).join('')+'</p><div>'+esc((groups.length?groups:r.groups).map(g=>g.summary.split('。')[0]).join('；'))+'。</div>')+'</div>').join('')+(selected.length?'':empty('没有匹配的周报，请调整筛选条件。'))
+}
+const category=s=>complete(s)?'已完成':!s||/待确认|待对齐|待排期|待定稿|未确认|暂缓|顺延|暂无|当期数据|等待/.test(s)?'待确认':'进行中';
+function timelines(records,manual=true){
+ const groups=new Map();
+ for(const doc of records)for(const g of doc.groups)for(const t of g.rows){
+  let key=g.name+'｜'+t.project;
+  const seen=new Set();
+  while(db.projects[key]?.merge&&!seen.has(key)){seen.add(key);key=db.projects[key].merge}
+  if(!groups.has(key))groups.set(key,{key,line:g.name,name:key.slice(key.indexOf('｜')+1),events:[]});
+  const p=groups.get(key),text=unique([t.result,t.progress]).join(' ');
+  if(!p.events.some(e=>e.text===text&&e.next===t.next&&e.state===t.state))p.events.push({...t,text,day:doc.day})
+ }
+ return [...groups.values()].map(p=>{
+  const recent=p.events.filter(e=>e.day===p.events[0].day);
+  const override=db.projects[p.key]||{};
+  const state=unique(recent.map(e=>category(e.state)));
+  const join=k=>unique(recent.map(e=>e[k])).join(' ');
+  const info={...p,last:recent[0].day,now:join('text'),next:join('next'),due:join('date'),status:state.length===1?state[0]:'待确认',goal:p.events.map(e=>e.text.match(/(?:项目目标[：:]|目标是)([^。]+)/)?.[1]).find(Boolean)||'',owner:p.events.map(e=>e.text.match(/负责人[：:]\s*([^，。；\n]+)/)?.[1]).find(Boolean)||'',name:override.name||p.name};
+  if(manual){
+   info.goal=override.goal??info.goal;info.owner=override.owner??info.owner;
+   if(override.at>=info.last)Object.assign(info,override.fields||{})
+  }
+  return info
+ })
+}
+function expand(p,projects){
+ const links=new Map(p.events.flatMap(e=>e.links.map(l=>[l.url,l.name])));
+ const named=unique(p.events.flatMap(e=>(e.text+' '+e.next).match(/\b(?:Andrea|Nida|Xiaoqian|Janie)\b/g)||[]));
+ return '<tr class="expand"><td colspan="6"><div style="'+tone(p.line)+'"><div class="bar between"><b>'+esc(p.name)+'</b>'+btn('修订或合并项目',()=>editProject(p,projects))+'</div>'+
+ '<p>项目目标：'+esc(p.goal||'未记录')+'</p><p>负责人：'+esc(p.owner||'未注明')+(named.length?'　原文提及：'+esc(named.join('、')):'')+'</p>'+
+ '<p>关键节点：'+esc(unique(p.events.map(e=>e.date?e.day+'：'+e.date:'')).join(' · ')||'未注明')+'</p>'+
+ '<div class="timeline">'+p.events.map(e=>'<p>'+btn(e.day,()=>visit(e.day),'plain')+' '+pill(e.state)+' '+esc(e.text)+(e.next?'<br>下一步：'+esc(e.next):'')+'</p>').join('')+'</div>'+
+ [...links].map(([url,n])=>anchor(url,n)).join('　')+'</div></td></tr>'
+}
+
+
+function outputs(ps){
+ const rows=[];
+ for(const p of ps)for(const e of p.events){
+  const parts=e.result.split('。').filter(s=>/完成|已制作|已整理|已汇总|已输出|已定稿|已归集|已备好|已筛选|已建立|已上线|已更新/.test(s)&&/脚本|素材|物料|清单|教程|方案|视频|Brief|复盘|报道数量|Review|文案|图片|资源库|Trip Book|知识库|海报|筛选|报告|图表|分析|预估|看板|Calendar|决算/i.test(s)&&!/尚未|未完成|暂无|计划于|预计/.test(s));
+  const link=e.links[0],saved=db.links[e.id];
+  if(!parts.length&&!link&&!saved)continue;
+  rows.push({id:e.id,line:p.line,project:p.name,name:saved?.name||link?.name||parts[0],url:saved?.url||link?.url||'',date:saved?.date||'',day:e.day})
+ }
+ return rows.sort((a,b)=>b.day.localeCompare(a.day))
+}
+function tracking(){
+ const ps=timelines(data),f=projectFilter,states=['进行中','待确认','已完成'];
+ const stats='<div class="panel stats">'+['全部项目',...states].map((s,i)=>'<span>'+s+'<b>'+(i?ps.filter(p=>p.status===s).length:ps.length)+'</b></span>').join('')+'</div>';
+ const filters='<div class="filters">'+choose('业务线',unique(ps.map(p=>p.line)),f.line,v=>{f.line=v;render()},'全部')+choose('项目状态',states,f.state,v=>{f.state=v;render()},'全部')+search(f.q,v=>{f.q=v;render()})+'</div>';
+ const filtered=ps.filter(p=>(!f.line||p.line===f.line)&&(!f.state||p.status===f.state)&&squash([p.name,p.line,p.now,p.next,p.owner,...p.events.map(e=>e.name+' '+e.text)].join(' ')).toLowerCase().includes(squash(f.q).toLowerCase()));
+ const rows=filtered.flatMap(p=>{
+  const on=opened===p.key;
+  const cells=[btn((on?'▾ ':'▸ ')+p.name,()=>{opened=on?'':p.key;render()},'plain','aria-expanded="'+on+'"')+'<p class="fine">'+p.last+'</p>',chip(p.line),esc(p.now),esc(p.next||'—'),esc(p.due||'待确认'),pill(p.status)];
+  return on?[cells,expand(p,ps)]:[cells]
+ });
+ const work=outputs(filtered);
+ return stats+filters+'<div class="bar between fine">共 '+filtered.length+' 个项目 · 点击项目名查看时间线'+btn('管理已合并项目',unmerge,'plain')+'</div>'+
+ (rows.length?table(['项目名称','业务线','当前进展','下一步','Deadline','状态'],[16,13,31,21,10,9],rows):empty('没有匹配的项目。'))+
+ title('','工作成果')+'<p class="fine" style="margin-bottom:12px">未注明完成日的成果仅标注周报日期。点击成果名称可补充日期与链接。</p>'+
+ (work.length?table(['工作成果','所属业务线','关联项目','完成日期','链接'],[37,17,18,17,11],work.map(w=>[btn(w.name,()=>editOutput(w),'plain'),chip(w.line),esc(w.project),esc(w.date||'未注明 · '+w.day+' 期'),anchor(w.url,'查看 ↗')||btn('补充',()=>editOutput(w),'plain')])):empty('暂无符合条件的成果。'))
+}
+
+
+function monthlyData(){
+ const records=data.filter(r=>r.day.startsWith(month)),latest=records[0],ps=timelines(records,false);
+ const byLine=unique(ps.map(p=>p.line)),focus=timelines([latest],false);
+ const overview=byLine.map(line=>{
+  const groups=records.flatMap(r=>r.groups).filter(g=>g.name===line);
+  const main=groups[0].summary.split('。')[0];
+  const more=groups.slice(1).flatMap(g=>g.rows).find(t=>complete(t.state)&&t.result.length<=36&&!groups[0].rows.some(n=>n.project===t.project));
+  return line+'：'+main+(more?'；'+more.result.replace(/。$/,''):'')+'。'
+ }).join('');
+ const businessResults=byLine.map(line=>({line,text:ps.filter(p=>p.line===line).map(p=>{
+  const last=p.events[0];
+  const recent=p.events.filter(e=>e.day===last.day);
+  const keyFacts=recent.map(e=>{
+   const result=e.result.split(/(?<=。)/)[0];
+   const status=risk(e.state)?e.state+'。':e.progress&&/待|预计|仍|正在|已生效|目标为|已将|尚未|同步|有误|已完成布置|已定稿|延期/.test(e.progress)?e.progress.split(/(?<=。)/)[0]:'';
+   return unique([result,status]).join('')
+  });
+  const earlier=p.events.slice(recent.length).find(e=>/已完成|已上线|已发布|已输出/.test(e.result)&&!complete(last.state)&&!keyFacts.join('').includes(e.result)&&e.result.length<52);
+  const prior=earlier&&earlier.day!==last.day?earlier.result.replace(/。$/,'')+'；':'';
+  return p.name+'：'+prior+keyFacts.join('')
+ }).join('\n')}));
+ const metrics=[],learnings=[];
+ for(const r of records)for(const g of r.groups)for(const t of g.rows){
+   const ref=r.day+' · '+g.name+' · '+t.name+'：';
+   for(const s of unique([t.result,t.progress])){
+    if(/\d/.test(s)&&/CPA|Leads|ROI|客单价|注册数|转化率|曝光量|粉丝|互动量|候选人|位\s*(?:Q\d\s*)?KOL|条\s*(KOL|KOC|Digital)|种类型/i.test(s))metrics.push(ref+s);
+    if(/导致|推高|主要受|受.*影响|表现较好|数据差异|原因是|经验是|发现[：:]|Learning[：:]/i.test(s))learnings.push(ref+s)
+   }
+   if(/表现较好|表现较弱/.test(t.next))learnings.push(ref+t.next.split('。').filter(s=>/表现较好|表现较弱/.test(s)).join('。')+'。');
+ }
+ const deliver=outputs(ps).slice(0,8).map(w=>w.line+' · '+w.name);
+ const plan=unique(latest.groups.flatMap(g=>g.plan.filter(t=>!/(待|人选|名单).{0,15}确认|待对齐/.test(t)).map(t=>g.name+'：'+t)));
+ const pending=focus.filter(p=>p.status!=='已完成'&&p.next&&/待确认|待对齐|待排期|待定稿|仍待|尚待|待.*确认/.test(p.events[0].state+p.now)).map(p=>p.line+' · '+p.name+'：'+p.next);
+ const fields=[['本月工作总结',overview],...businessResults.map(g=>[g.line,g.text]),['业务数据（按原统计口径）',metrics.join('\n')],['关键交付',deliver.join('\n')],['Learnings & Insights',unique(learnings).join('\n')],['已明确的后续计划',plan.join('\n')],['待确认事项',pending.join('\n')]];
+ const overrides=db.months[month]||{};
+ return {records,items:fields.map(([label,text],i)=>({label,text:val(overrides,label,text),key:i===0?'overview':i<=byLine.length?'business':['metrics','work','insights','plan','pending'][i-byLine.length-1]}))}
+}
+function monthly(){
+ const months=unique(data.map(r=>r.day.slice(0,7))),years=unique(months.map(x=>x.slice(0,4))),year=month.slice(0,4);
+ const {records,items}=monthlyData(),headline=month.replace('-',' 年 ')+' 月工作总结';
+ const tools='<div class="bar between"><div class="filters">'+choose('年份',years,year,v=>{month=months.find(x=>x.startsWith(v));render()})+choose('月份',months.filter(x=>x.startsWith(year)).map(x=>[x,x.slice(-2)+' 月']),month,v=>{month=v;render()})+'</div><div class="bar">'+btn('编辑月报',()=>editMonth(items))+btn('复制总结',()=>copyMonth(md))+btn('Markdown',()=>download(month+'-工作总结.md',md,'text/markdown;charset=utf-8'))+btn('Word',()=>word(md),'primary')+'</div></div>';
+ let md='# '+headline+'\n\n',out=tools+'<div class="fine">来源：'+records.length+' 期周报　'+records.map(r=>btn(r.day,()=>visit(r.day),'plain')).join('')+'</div>';
+ const sections=[['本月工作总结',['overview']],['各业务线核心成果',['business']],['业务数据及关键交付',['metrics','work']],['Learnings & Insights',['insights']],['下月工作重点',['plan','pending']]];
+ for(const [i,[name,keys]] of sections.entries()){
+  out+=title('0'+(i+1),name);md+='## '+name+'\n\n';
+  if(i===4){const note='依据 '+records[0].day+' 周报整理，原文未指定月份的事项保留原时间表述。';out+='<p class="fine" style="margin-bottom:10px">'+note+'</p>';md+=note+'\n\n'}
+  for(const item of items.filter(x=>keys.includes(x.key))){
+   const text=item.text||'暂无记录',arr=lines(text);
+   if(item.label!==name)md+='### '+item.label+'\n\n';
+   md+=arr.map(t=>(arr.length>1?'- ':'')+t).join('\n')+'\n\n';
+   out+='<div class="panel">'+(item.key==='business'?'<div class="band" style="'+tone(item.label)+'">'+esc(item.label)+'</div>':'')+'<div class="box">'+(item.key!=='business'&&item.label!==name?'<h3>'+esc(item.label)+'</h3>':'')+(arr.length>1?list(arr):'<p>'+esc(text)+'</p>')+'</div></div>'
+  }
+ }
+ return out
+}
+function download(name,value,mime){
+ const url=URL.createObjectURL(new Blob([value],{type:mime})),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+async function copyMonth(md){
+ try{await navigator.clipboard.writeText(md);notice('月度总结已复制。')}
+ catch{const t=el('textarea');document.body.append(t);t.value=md;t.select();const done=document.execCommand('copy');t.remove();if(done)notice('月度总结已复制。');else modal('复制月度总结',(form)=>{const field=input(form,'全选后复制',md,12);requestAnimationFrame(()=>field.select());return ()=>{}},'完成')}
+}
+
+
+// Minimal uncompressed OOXML package; no third-party scripts or data uploads.
+function word(md){
+ const paragraphs=md.split('\n').filter(Boolean).map(v=>{
+  const level=v.match(/^#+/)?.[0].length||0,sz=[22,36,29,24][level];
+  return '<w:p><w:pPr><w:spacing w:after="135" w:line="360"/>'+(level?'<w:outlineLvl w:val="'+(level-1)+'"/>':'')+'</w:pPr><w:r><w:rPr><w:rFonts w:eastAsia="微软雅黑"/><w:color w:val="273C50"/><w:sz w:val="'+sz+'"/>'+(level?'<w:b/>':'')+'</w:rPr><w:t>'+esc(v.replace(/^#+ /,'').replace(/^- /,'• '))+'</w:t></w:r></w:p>'
+ }).join('');
+ const files={
+ '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+ '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+ 'word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+paragraphs+'</w:body></w:document>'};
+ const enc=new TextEncoder(),local=[],central=[],pack=(...nums)=>nums.flatMap(x=>[x&255,x>>>8&255]),long=x=>pack(x,x>>>16);
+ for(const [name,content] of Object.entries(files)){
+  const path=enc.encode(name),bytes=enc.encode(content);let crc=-1;
+  for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=crc>>>1^((crc&1)?0xedb88320:0)}
+  const h=[...pack(20,0,0,0,33),...long(~crc),...long(bytes.length),...long(bytes.length),...pack(path.length,0)];
+  central.push(...long(0x02014b50),...pack(20),...h,...pack(0,0,0),...long(0),...long(local.length),...path);
+  local.push(...long(0x04034b50),...h,...path);for(const b of bytes)local.push(b)
+ }
+ download(month+'-工作总结.docx',new Uint8Array([...local,...central,...long(0x06054b50),...pack(0,0,3,3),...long(central.length),...long(local.length),0,0]),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+}
+function modal(name,build,ok='保存修改'){
+ const d=el('dialog'),form=el('form');d.append(form);document.body.append(d);form.append(el('h2',name));
+ const save=build(form,d),err=el('p'),buttons=el('div',null,'bar actions');err.role='alert';err.style.color='#9a4234';
+ smallButton(buttons,'取消',()=>d.close());const submit=el('button',ok,'primary');submit.type='submit';buttons.append(submit);form.append(err,buttons);
+ d.onclose=()=>d.remove();d.showModal();
+ form.onsubmit=e=>{e.preventDefault();try{if(save()===false)return;persist();d.close();refresh();notice('已保存到当前浏览器。')}catch(e){err.textContent=e.message;err.scrollIntoView({block:'nearest'})}}
+}
+function input(parent,label,value='',rows=0,type='text'){
+ const n=addControl(parent,label,value,!!rows);if(rows)n.rows=rows;else n.type=type;return n
+}
+function selectInput(parent,label,options,selected){
+ const l=el('label',label),n=el('select');for(const [v,s] of options)n.add(new Option(s,v));n.value=selected;l.append(n);parent.append(l);return n
+}
+function editDerived(r){
+ modal('修订摘要与进展',form=>{
+  form.append(el('p','仅修改本期展示内容。原文保持不变，手工修订的字段将优先保留。','fine'));
+  const apply=[];
+  for(const g of r.groups){
+   const box=el('fieldset');form.append(box);box.append(el('legend',g.name));
+   const s=input(box,'本周工作总结',g.summary,3),plan=input(box,'下周工作计划 · 每行一项',g.plan.join('\n'),4);
+   const old=clone(db.changes[g.id]||{});
+   apply.push(()=>{if(s.value!==g.summary)old.summary=s.value;if(plan.value!==g.plan.join('\n'))old.plan=lines(plan.value);db.changes[g.id]=old});
+   for(const t of g.rows){
+    const item=el('details');box.append(item);item.append(el('summary',t.name+' · '+(t.follow?'需跟进':'编辑进展')));
+    const controls=Object.entries({name:'事项',result:'结果',progress:'进展',state:'状态',next:'下一步',date:'时间',project:'关联项目名称'}).map(([k,label])=>[k,input(item,label,t[k],['result','progress','next'].includes(k)?2:0)]);
+    const follow=selectInput(item,'重点跟进',[['1','列入跟进表'],['0','不列入']],t.follow?'1':'0');
+    apply.push(()=>{
+     const edits=old.rows?.[t.id]||{};
+     for(const [k,n] of controls)if(n.value!==t[k])edits[k]=n.value.trim();
+     if((follow.value==='1')!==t.follow)edits.follow=follow.value==='1';
+     if(Object.keys(edits).length){old.rows??={};old.rows[t.id]=edits}
+    })
+   }
+  }
+  return ()=>apply.forEach(fn=>fn())
+ })
+}
+function editMonth(items){
+ modal('编辑月度总结 · '+month,form=>{
+  form.append(el('p','修改只用于本月总结，不影响周报原文。','fine'));
+  const pairs=items.map(i=>[i,input(form,i.label,i.text,Math.min(10,Math.max(3,lines(i.text).length*2)))]);
+  return ()=>{const patch=db.months[month]??={};for(const [i,n] of pairs)if(n.value!==i.text)patch[i.label]=n.value}
+ })
+}
+function editProject(p,ps){
+ modal('修订或合并项目',form=>{
+  form.append(el('p','当前进展修订保留到新的项目记录出现，历史周报不受影响。','fine'));
+  const controls=Object.entries({name:'项目名称',goal:'项目目标',owner:'负责人',now:'当前进展',next:'下一步',due:'时间节点'}).map(([k,s])=>[k,input(form,s,p[k],['now','next'].includes(k)?3:0)]);
+  const state=selectInput(form,'状态',['进行中','待确认','已完成'].map(s=>[s,s]),p.status);
+  const target=selectInput(form,'合并到同一业务线的其他项目',[['','保持独立'],...ps.filter(x=>x.line===p.line&&x.key!==p.key).map(x=>[x.key,x.name])],'');
+  return ()=>{
+   const patch={at:p.last,fields:{status:state.value},merge:target.value};
+   for(const [k,n] of controls)(['name','goal','owner'].includes(k)?patch:patch.fields)[k]=n.value.trim();
+   db.projects[p.key]=patch;opened=target.value||p.key
+  }
+ })
+}
+function unmerge(){
+ modal('管理已合并项目',form=>{
+  const entries=Object.entries(db.projects).filter(([,v])=>v.merge);
+  if(!entries.length)form.append(el('p','目前没有手动合并的项目。'));
+  const controls=entries.map(([k,v])=>[k,selectInput(form,k,[['keep','已合并到 '+v.merge],['undo','恢复独立项目']],'keep')]);
+  return ()=>{for(const [k,n] of controls)if(n.value==='undo')db.projects[k].merge=''}
+ })
+}
+function editOutput(w){
+ modal('补充工作成果',form=>{
+  const name=input(form,'成果名称',w.name),date=input(form,'实际完成日期',w.date,0,'date'),url=input(form,'文档链接',w.url,0,'url');
+  return ()=>{if(url.value&&!safeLink(url.value))throw Error('请输入 http 或 https 链接。');db.links[w.id]={name:name.value,date:date.value,url:url.value}}
+ })
+}
+function colorsDialog(){
+ modal('业务线配色',form=>{
+  const values=unique(data.flatMap(r=>r.groups.map(g=>g.name))).map(name=>{
+   const box=el('div',null,'bar');form.append(box);const [c,t]=tone(name).match(/#[a-f0-9]{6}/gi);
+   return [name,input(box,name+' · 主色',c,0,'color'),input(box,'浅色背景',t,0,'color')]
+  });
+  return ()=>{for(const [n,c,t] of values)db.colors[n]=[c.value,t.value]}
+ })
+}
+
+
+function parseMarkdown(raw){
+ const groups=[],find=n=>groups.find(g=>g.name===n);
+ let g,row,planning=false;
+ for(const line of raw.split(/\r?\n/)){
+  let s=line.trim().replace(/\*\*/g,'').replace(/&#x20;/g,' ').trim();
+  if(!s||/^---+$/.test(s))continue;
+  const head=s.match(/^(#{1,6})\s*(.*)$/),level=head?.[1].length||0;
+  s=(head?head[2]:s).replace(/^([一二三四五六七八九十]+[、.．]|\d+[、.．]\s*|[-*•]\s*)/,'').trim();
+  if(/^下周(工作)?(重点|计划)/.test(s)){planning=true;g=row=null;continue}
+  if(/^(本周工作周报|个人工作周报|本周工作进展|本周周报|本周工作总结)$/.test(s))continue;
+  if(level>=2&&level<=3||!level&&/^[一二三四五六七八九十]+、/.test(line.trim())){
+   g=find(s)||groups.find(x=>business(x.name)===business(s));if(!g){g={name:s,rows:[],focus:[]};groups.push(g)}row=null;continue
+  }
+  if(!g)continue;
+  if(/^(?:本周工作进展|本周进展)$/.test(s))continue;
+  if(planning){g.focus.push(s);continue}
+  if(/^下一步[：:]/.test(s)&&row){row[4]=s.replace(/^下一步[：:]\s*/,'');continue}
+  const m=s.match(/^(.{1,45}?)[：:]\s*(.*)$/);
+  if(row&&!row[1]&&line.match(/^\s+[-*]/)){row[1]=s;continue}
+  if(row&&/^\s+[-*]/.test(line)&&m){
+   row[1]+='\n'+s;continue
+  }
+  if(!row||m||level>=4){
+   row=[m?m[1]:level>=4?s:'工作进展',m?m[2]:level>=4?'':s,'','',''];g.rows.push(row)
+  }else row[1]+=(row[1]?'\n':'')+s
+ }
+ for(const group of groups)for(const r of group.rows){
+  const s=r[1];
+  const future=s.match(/(?:^|[。；])((?:预计|计划|下周|后续|下一步|待与|需继续|将于).*)$/);
+  if(future&&!r[4])r[4]=future[1];
+  if(future&&future.index>0)r[1]=s.slice(0,future.index+1);
+  if(!r[4])r[4]=s.match(/(?:，|；|。|^)((?:下周|后续|预计|计划|待|需继续|目前待|将于).{2,})$/)?.[1]||'';
+  r[2]=/暂无.*进展/.test(s)?'暂无进展':/在测试|测试中/.test(s)?'测试中':/待.{0,16}(确认|对齐)|等待/.test(s)?'待确认':r[4]?'进行中':/进行中|推进中|正在|仍在|尚未|仍有|暂缓|预计|计划|需继续|待处理/.test(s)?'进行中':/已完成|全部完成|已上线/.test(s)?'已完成':'待确认'
+ }
+ for(const group of groups){
+  if(!group.rows.length&&group.focus.length)group.rows.push(['后续安排','本期仅记录后续计划。','待确认','',group.focus.join(' ')]);
+ }
+ if(!groups.length||groups.some(g=>!g.rows.length||g.rows.some(r=>!r[1])))throw Error('请用“## 业务线”或“### 1. 业务线”分组，事项写成“项目：进展”。每条业务线至少需要一条进展。');
+ return groups
+}
+function fillLegacy(groups){
+ draftGroups.replaceChildren();
+ for(const g of groups){
+  draftGroup(g.name);const box=draftGroups.lastElementChild,rows=one(box,'.draft-rows');
+  g.rows.forEach((values,i)=>{if(i)draftRow(rows);all(rows.children[i],'input,textarea').forEach((n,j)=>n.value=values[j]||'')});
+  one(box.lastElementChild,'textarea').value=g.focus.join('\n')
+ }
+}
+let draftRaw='';
+function newIssue(){
+ modal('新增一期周报',(form,d)=>{
+  form.append(el('p','可粘贴周报或导入 Markdown / TXT，识别后检查各项内容。也可以直接按原表格填写。','fine'));
+  const date=input(form,'周报日期',new Date().toLocaleDateString('sv-SE'),0,'date');date.required=true;
+  const file=input(form,'导入文本文件','',0,'file');file.accept='.md,.txt,.markdown';
+  const field=input(form,'周报原文','',10);field.placeholder='## 一、官网\n1. SEO 迁移：…\n## 二、印尼市场\n1. KOL 合作：…\n\n## 下周工作重点\n### 官网\n- …';
+  file.onchange=async()=>{if(file.files[0])field.value=await file.files[0].text()};
+  const begin=groups=>{d.close();newTrigger.click();newDate.value=date.value;if(groups)fillLegacy(groups);manage(true)};
+  smallButton(form,'直接填写表格',()=>{draftRaw='';begin(null)});
+  return ()=>{if(data.some(r=>r.day===date.value))throw Error('该日期已有周报，请编辑原有记录。');const groups=parseMarkdown(field.value);draftRaw=field.value;begin(groups);return false}
+ },'识别并核对')
+}
+function manage(on){
+ document.body.classList.toggle('manage',on);window.scrollTo(0,0);
+ if(on)root.replaceChildren()
+}
+function editIssue(r){
+ if(r.raw){
+  modal('编辑本期原文',form=>{
+   const field=input(form,'周报原文',r.raw,18);
+   return ()=>{
+    if(field.value===r.raw)return;
+    const groups=parseMarkdown(field.value);
+    const prior=reports.indexOf(r.a);
+    reports.splice(prior,1);period.remove(prior);r.a.remove();
+    const updated=insertPeriod({date:r.day,groups});
+    for(const n of all(r.a,'details'))updated.append(n.cloneNode(true));
+    db.raw[r.day]=field.value;db.imports??={};db.imports[r.day]=groups;
+   }
+  });return
+ }
+ period.value=r.day;reports.forEach(a=>a.hidden=a!==r.a);manage(true);editButton.click()
+}
+function refresh(){
+ data=readReports();persist();if(!data.some(r=>r.day===day))day=data[0].day;
+ if(!data.some(r=>r.day.startsWith(month)))month=data[0].day.slice(0,7);
+ render()
+}
+function leave(){manage(false);refresh();window.scrollTo(0,0)}
+newForm.addEventListener('submit',()=>{
+ if(!newPanel.hidden)return;
+ const saved=location.hash.slice(1)||period.value;
+ day=saved;page=0;detail='';month=day.slice(0,7);
+ if(draftRaw){db.raw[day]=draftRaw;draftRaw=''}
+ leave();notice(message.textContent)
+});
+byId('cancel-period').addEventListener('click',()=>{draftRaw='';leave()});
+saveButton.addEventListener('click',()=>{leave();notice(message.textContent)});
+cancelButton.addEventListener('click',leave);
+function exportAll(d){
+ persist();period.value=d;
+ const copy=document.documentElement.cloneNode(true);
+ copy.dataset.edition=Date.now().toString(36);delete copy.dataset.startDate;
+ one(copy,'#v2').replaceChildren();one(copy,'body').classList.remove('ready','manage');
+ one(copy,'#edit-notice').textContent='';all(copy,'dialog').forEach(n=>n.remove());
+ const js=one(copy,'#v2').nextElementSibling;
+ js.textContent=js.textContent.replace(/day=\[(?:"[^"]*"|''),location.hash/,"day=['',location.hash");
+ download('weekly-report.html','<!doctype html>\n'+copy.outerHTML,'text/html;charset=utf-8');notice('已另存可编辑看板，含全部周报和修订。')
+}
+function render(top=false){
+ actions=[];const pages=['本周周报','历史周报','项目追踪','月度总结'];
+ const header='<div class="hero"><div class="wrap"><div class="eyebrow">ASHLEY XIAO / WEEKLY REPORT</div><h1>个人工作周报</h1><p>肖森芮 Siri　｜　品牌中台</p></div><div class="stripe">'+Object.values(palette).map(([c])=>'<i style="background:'+c+'"></i>').join('')+'</div></div>'+
+ '<nav><div class="wrap">'+pages.map((label,i)=>btn(label,()=>{page=i;detail='';if(!i)day=data[0].day;render(true)},'','aria-current="'+(i===page)+'"')).join('')+'</div></nav>';
+ const out=[()=>weekly(data.find(r=>r.day===day)),archive,tracking,monthly][page]();
+ root.innerHTML=header+'<div class="wrap bottom">'+out+'</div>';
+ document.title='个人工作周报 · '+pages[page];if(top)window.scrollTo(0,0)
+}
+for(const link of all(document,'a[data-backup]')){
+ link.href='data:text/html;charset=utf-8;base64,'+link.dataset.backup;link.download=txt(link)+'.html'
+}
+for(const [d,groups] of Object.entries(db.imports||{})){
+ const a=reports.find(r=>r.dataset.date===d);
+ if(a){period.remove(reports.indexOf(a));reports.splice(reports.indexOf(a),1);a.remove()}
+ insertPeriod({date:d,groups})
+}
+refresh();document.body.classList.add('ready');
+})();
+</script>
